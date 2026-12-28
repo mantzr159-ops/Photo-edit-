@@ -9,6 +9,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Read from disk at runtime, so the bundler cannot detect it.
+  outputFileTracingIncludes: { "/api/telegram/webhook": ["./src/lib/telegram/fonts/Cairo.ttf"] },
   // Konva ships an optional node-canvas backend; never bundle it for the browser/server.
   webpack: (config) => {
     config.externals = [...(config.externals || []), { canvas: "canvas" }];

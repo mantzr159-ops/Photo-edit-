@@ -2,6 +2,7 @@
   "framework": "nextjs",
   "functions": {
     "src/app/api/ai/image/route.ts": { "maxDuration": 180 },
-    "src/app/api/ai/design/route.ts": { "maxDuration": 120 }
+    "src/app/api/ai/design/route.ts": { "maxDuration": 120 },
+    "src/app/api/telegram/webhook/route.ts": { "maxDuration": 180 }
   }
 }

@@ -3,7 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { DECK_SYSTEM_PROMPT, DESIGN_SYSTEM_PROMPT, TEXT_SYSTEM_PROMPT, deckUserPrompt, designUserPrompt, textUserPrompt } from "../prompts";
 import { AIDeckSchema, DesignConceptsSchema, TextResultSchema, type AIDeck, type DeckRequest, type DesignRequest, type TextRequest } from "../schema";
-import type { TextProvider } from "./types";
+import type { ChatTurn, TextProvider } from "./types";
 
 /** Claude-backed provider (server-side only; key never leaves the server). */
 export class AnthropicTextProvider implements TextProvider {
@@ -51,5 +51,21 @@ export class AnthropicTextProvider implements TextProvider {
 
   async runTextTask(req: TextRequest) {
     return this.parse<import("../schema").TextResult>(TEXT_SYSTEM_PROMPT, textUserPrompt(req), zodOutputFormat(TextResultSchema), "low");
+  }
+
+  async chat(system: string, turns: ChatTurn[]) {
+    const res = await this.client.beta.messages.create({
+      model: this.model,
+      max_tokens: 16000,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      system,
+      messages: turns,
+      output_config: { effort: "low" },
+    });
+    if (res.stop_reason === "refusal") throw new Error("The AI declined this request.");
+    const text = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("").trim();
+    if (!text) throw new Error("The AI returned an empty response.");
+    return text;
   }
 }

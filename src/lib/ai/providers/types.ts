@@ -1,5 +1,10 @@
 import type { AIDeck, DeckRequest, DesignRequest, DesignSpec, ImageRequest, TextRequest, TextResult } from "../schema";
 
+export interface ChatTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
 /** Text/design LLM provider. Swap implementations without touching the app. */
 export interface TextProvider {
   readonly id: "anthropic" | "openai" | "local";
@@ -10,6 +15,8 @@ export interface TextProvider {
   runTextTask(req: TextRequest): Promise<TextResult>;
   /** Full presentation deck with art-directed slide compositions. */
   generateDeck(req: DeckRequest): Promise<AIDeck>;
+  /** Free-form conversation; returns plain text. Only for providers with `isAI`. */
+  chat(system: string, turns: ChatTurn[]): Promise<string>;
 }
 
 export interface GeneratedImage {

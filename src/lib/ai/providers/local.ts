@@ -147,6 +147,10 @@ export class LocalTextProvider implements TextProvider {
   readonly label = "Built-in offline engine";
   readonly isAI = false;
 
+  chat(): Promise<string> {
+    return Promise.reject(new Error("The offline engine cannot hold a conversation."));
+  }
+
   async generateDesigns(req: DesignRequest): Promise<DesignSpec[]> {
     const theme = detectTheme(req.prompt);
     const topic = extractTopic(req.prompt);

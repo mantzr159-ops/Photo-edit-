@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { guardAIRequest, aiError } from "@/lib/ai/guard";
+import { removeBackground } from "@/lib/ai/remove-bg";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -22,10 +23,10 @@ export async function POST(req: NextRequest) {
   const file = form?.get("image");
   if (!(file instanceof Blob)) return aiError(400, { error: "Missing image", code: "invalid" });
   if (file.size > MAX || !TYPES.includes(file.type)) return aiError(400, { error: "Image must be PNG/JPEG/WebP under 10 MB", code: "invalid" });
-  const out = new FormData();
-  out.append("image_file", file, "image");
-  out.append("size", "auto");
-  const res = await fetch("https://api.remove.bg/v1.0/removebg", { method: "POST", headers: { "X-Api-Key": key }, body: out, signal: AbortSignal.timeout(55_000) });
-  if (!res.ok) return aiError(502, { error: `Background removal failed (${res.status})`, code: "provider_error" });
-  return new NextResponse(await res.arrayBuffer(), { headers: { "Content-Type": "image/png", "Cache-Control": "no-store" } });
+  try {
+    return new NextResponse(await removeBackground(file, key), { headers: { "Content-Type": "image/png", "Cache-Control": "no-store" } });
+  } catch (e) {
+    console.error("[ai/remove-bg]", e);
+    return aiError(502, { error: e instanceof Error ? e.message : "Background removal failed", code: "provider_error" });
+  }
 }

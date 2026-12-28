@@ -1,7 +1,7 @@
 import "server-only";
 import { DECK_SYSTEM_PROMPT, DESIGN_SYSTEM_PROMPT, TEXT_SYSTEM_PROMPT, deckUserPrompt, designUserPrompt, textUserPrompt } from "../prompts";
 import { AIDeckSchema, DesignConceptsSchema, TextResultSchema, type AIDeck, type DeckRequest, type DesignRequest, type DesignSpec, type ImageRequest, type TextRequest, type TextResult } from "../schema";
-import type { GeneratedImage, ImageProvider, TextProvider } from "./types";
+import type { ChatTurn, GeneratedImage, ImageProvider, TextProvider } from "./types";
 import { z } from "zod/v4";
 
 const API = "https://api.openai.com/v1";
@@ -46,6 +46,19 @@ export class OpenAITextProvider implements TextProvider {
 
   runTextTask(req: TextRequest): Promise<TextResult> {
     return openaiJson<TextResult>(this.apiKey, this.model, TEXT_SYSTEM_PROMPT, textUserPrompt(req), TextResultSchema, "text_result");
+  }
+
+  async chat(system: string, turns: ChatTurn[]): Promise<string> {
+    const res = await fetch(`${API}/chat/completions`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${this.apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: this.model, messages: [{ role: "system", content: system }, ...turns] }),
+      signal: AbortSignal.timeout(120_000),
+    });
+    if (!res.ok) throw new Error(`OpenAI error ${res.status}`);
+    const text = (await res.json()).choices?.[0]?.message?.content?.trim();
+    if (!text) throw new Error("The AI returned an empty response.");
+    return text;
   }
 }
 

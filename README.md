@@ -59,6 +59,17 @@ All secrets are **server-side only**; nothing but the Supabase URL and anon key 
 - **Persistence:** debounced autosave, save-status indicator, optimistic-concurrency conflict detection, offline handling with retry, local recovery copy offered on reopen, duplicate/trash/delete.
 - **Sharing:** private / view link / edit link (cloud mode). Public read-only preview at `/share/<token>`; signed-in users opening an edit link become editors.
 
+## Telegram bot
+
+An Arabic bot served by this app at `/api/telegram/webhook`: photo edits (filters, crops, Arabic text, background removal), image and design generation, AI chat, and customer orders.
+
+1. Create a bot with [@BotFather](https://t.me/BotFather) (`/newbot`) and copy the token.
+2. Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET` (a random string) in `.env.local` **and** in Vercel, then deploy.
+3. Run `npm run bot:setup -- https://your-site.com` once.
+4. Send `/id` to the bot, set `TELEGRAM_ADMIN_CHAT_ID` to the number it returns and redeploy. Orders arrive in that chat; reply to an order to answer the customer.
+
+Edit services and prices in `src/lib/telegram/config.ts`. Photo edits and orders need no AI key; chat, generation and background removal use the AI keys above. To test locally, run `npm run dev` and `npm run bot:dev` side by side (this removes the live webhook until you run `bot:setup` again). Chat history and per-user limits are held in memory per server instance, so they are approximate on serverless: also set a spending limit with your AI provider.
+
 ## Architecture
 
 ```
