@@ -1,5 +1,7 @@
+import { NextRequest } from "next/server";
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { POST as setup } from "@/app/api/telegram/setup/route";
 import { Telegram, splitText, type TgMessage } from "@/lib/telegram/api";
 import { handleUpdate } from "@/lib/telegram/bot";
 import { EDITS, addText, applyEdit, type EditId } from "@/lib/telegram/image";
@@ -57,6 +59,24 @@ describe("image edits", () => {
     expect(channels[0].max).toBeGreaterThan(230);
     const tiny = await sharp({ create: { width: 20, height: 1, channels: 3, background: "red" } }).png().toBuffer();
     expect((await sharp(await addText(tiny, "نص طويل ".repeat(20))).metadata()).width).toBe(20);
+  });
+});
+
+describe("setup route", () => {
+  const call = (key: string) => setup(new NextRequest("https://site.test/api/telegram/setup", { method: "POST", headers: { "x-telegram-bot-api-secret-token": key } }));
+  beforeEach(() => {
+    vi.stubEnv("TELEGRAM_BOT_TOKEN", "TOKEN");
+    vi.stubEnv("TELEGRAM_WEBHOOK_SECRET", "right");
+    vi.stubEnv("TELEGRAM_API_URL", "https://tg.test");
+  });
+  it("registers this site's webhook without exposing the token", async () => {
+    const res = await call("right");
+    expect(await res.text()).not.toContain("TOKEN");
+    expect(of("setWebhook")[0]).toMatchObject({ url: "https://site.test/api/telegram/webhook", secret_token: "right" });
+  });
+  it("rejects a wrong secret", async () => {
+    expect((await call("wrong")).status).toBe(401);
+    expect(calls).toHaveLength(0);
   });
 });
 

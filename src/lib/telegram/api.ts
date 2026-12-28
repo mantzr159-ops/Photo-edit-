@@ -47,6 +47,22 @@ export class Telegram {
     return data.result as T;
   }
 
+  /** Register the webhook and command menu; returns the bot's username. */
+  async register(url: string, secret: string): Promise<string> {
+    const me = await this.call<{ username: string }>("getMe", {});
+    await this.call("setWebhook", { url, secret_token: secret, allowed_updates: ["message", "callback_query"] });
+    await this.call("setMyCommands", {
+      commands: [
+        { command: "start", description: "القائمة الرئيسية" },
+        { command: "image", description: "توليد صورة من وصف" },
+        { command: "design", description: "توليد تصميم من وصف" },
+        { command: "services", description: "الخدمات والطلب" },
+        { command: "reset", description: "محادثة جديدة" },
+      ],
+    });
+    return me.username;
+  }
+
   async sendMessage(chatId: number | string, text: string, markup?: ReplyMarkup, replyTo?: number) {
     const parts = splitText(text);
     for (const [i, part] of parts.entries()) {

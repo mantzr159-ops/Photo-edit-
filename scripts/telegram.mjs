@@ -27,28 +27,17 @@ async function api(method, body = {}) {
   return data.result;
 }
 
-const setCommands = () =>
-  api("setMyCommands", {
-    commands: [
-      { command: "start", description: "القائمة الرئيسية" },
-      { command: "image", description: "توليد صورة من وصف" },
-      { command: "design", description: "توليد تصميم من وصف" },
-      { command: "services", description: "الخدمات والطلب" },
-      { command: "reset", description: "محادثة جديدة" },
-    ],
-  });
-
 try {
-  const me = await api("getMe");
   if (mode === "setup") {
     if (!arg?.startsWith("https://")) fail("Usage: npm run bot:setup -- https://your-site.com");
-    const url = new URL(PATH, arg).href;
-    await api("setWebhook", { url, secret_token: secret, allowed_updates });
-    await setCommands();
-    console.log(`✅ @${me.username} → ${url}`);
+    // The site registers itself with the token it holds, so this also proves its settings are right.
+    const res = await fetch(new URL("/api/telegram/setup", arg), { method: "POST", headers: { "X-Telegram-Bot-Api-Secret-Token": secret } });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error);
+    console.log(`✅ @${data.bot} → ${data.url}`);
   } else if (mode === "dev") {
+    const me = await api("getMe");
     await api("deleteWebhook");
-    await setCommands();
     const target = (arg || "http://localhost:3000") + PATH;
     console.log(`✅ @${me.username} → ${target}  (Ctrl+C to stop)`);
     let offset;
